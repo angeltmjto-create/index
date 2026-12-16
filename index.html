@@ -1,0 +1,2457 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>hocus.</title>
+  <style>
+    :root {
+      --bg: #F2EFE8;
+      --surface: rgba(255, 253, 249, 0.84);
+      --surface-solid: #FDFBF7;
+      --border: rgba(45, 42, 38, 0.11);
+      --text: #252321;
+      --text-muted: rgba(37, 35, 33, 0.56);
+      --accent: #E03542;
+      --accent-soft: rgba(224, 53, 66, 0.11);
+      --shadow: 0 18px 46px rgba(37, 33, 28, 0.14);
+    }
+
+    body.dark {
+      --bg: #14161B;
+      --surface: rgba(28, 31, 38, 0.86);
+      --surface-solid: #1D2027;
+      --border: rgba(236, 240, 248, 0.11);
+      --text: #ECEFF5;
+      --text-muted: rgba(236, 240, 248, 0.56);
+      --accent: #FF4D5A;
+      --accent-soft: rgba(255, 77, 90, 0.16);
+      --shadow: 0 20px 50px rgba(0, 0, 0, 0.52);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      transition: background-color 0.35s ease, color 0.35s ease;
+    }
+
+    #app {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+
+    canvas:active {
+      cursor: grabbing;
+    }
+
+    .hud-top {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      padding: max(14px, env(safe-area-inset-top)) 16px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .level-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 22px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      color: var(--text);
+      font-size: 14px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      cursor: pointer;
+      transition: transform 0.15s ease, background-color 0.2s ease;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .level-pill:active {
+      transform: scale(0.96);
+    }
+
+    .level-num {
+      color: var(--accent);
+      font-weight: 700;
+    }
+
+    .level-name {
+      color: var(--text-muted);
+      font-weight: 500;
+      max-width: 160px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    @media (max-width: 420px) {
+      .level-name {
+        display: none;
+      }
+    }
+
+    .icon-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 22px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      color: var(--text);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      padding: 0;
+      transition: transform 0.15s ease, opacity 0.2s ease, background-color 0.2s ease;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.92);
+    }
+
+    .icon-btn:disabled {
+      opacity: 0.35;
+      cursor: default;
+      transform: none;
+    }
+
+    .icon-btn svg {
+      width: 19px;
+      height: 19px;
+      stroke: currentColor;
+      fill: none;
+      stroke-width: 1.9;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .hud-bottom {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      padding: 12px 20px max(18px, env(safe-area-inset-bottom));
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .stats-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 14px;
+      padding: 9px 20px;
+      border-radius: 999px;
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.05);
+      font-size: 13px;
+      color: var(--text-muted);
+      font-variant-numeric: tabular-nums;
+      pointer-events: auto;
+    }
+
+    .stats-pill strong {
+      color: var(--text);
+      font-weight: 700;
+    }
+
+    .hint-toast {
+      position: absolute;
+      bottom: max(72px, calc(60px + env(safe-area-inset-bottom)));
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 8px 16px;
+      border-radius: 999px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      font-size: 13px;
+      color: var(--text-muted);
+      pointer-events: none;
+      opacity: 1;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+      white-space: nowrap;
+      z-index: 9;
+    }
+
+    .hint-toast.hidden {
+      opacity: 0;
+      transform: translateX(-50%) translateY(8px);
+    }
+
+    .overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 16, 20, 0.34);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 30;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.25s ease;
+    }
+
+    .overlay.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .card {
+      width: 100%;
+      max-width: 380px;
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 26px;
+      padding: 28px 24px 24px;
+      box-shadow: var(--shadow);
+      text-align: center;
+      transform: translateY(14px) scale(0.97);
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .overlay.visible .card {
+      transform: translateY(0) scale(1);
+    }
+
+    .card-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 54px;
+      height: 54px;
+      border-radius: 18px;
+      background: var(--accent-soft);
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .card h2 {
+      margin: 0 0 6px;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .card p {
+      margin: 0 0 22px;
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.45;
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+    }
+
+    .btn {
+      flex: 1;
+      height: 48px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: transform 0.12s ease, opacity 0.15s ease;
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #FFFFFF;
+      box-shadow: 0 6px 18px rgba(224, 53, 66, 0.28);
+    }
+
+    .level-card {
+      max-width: 440px;
+      max-height: 82vh;
+      display: flex;
+      flex-direction: column;
+      text-align: left;
+      padding: 22px;
+    }
+
+    .level-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+
+    .level-header h2 {
+      margin: 0;
+      font-size: 19px;
+    }
+
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      overflow-y: auto;
+      padding: 4px 2px;
+    }
+
+    .lvl-tile {
+      position: relative;
+      height: 64px;
+      border-radius: 14px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--text);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      cursor: pointer;
+      font-variant-numeric: tabular-nums;
+      transition: transform 0.12s ease, border-color 0.15s ease;
+    }
+
+    .lvl-tile:active {
+      transform: scale(0.95);
+    }
+
+    .lvl-tile.active {
+      border-color: var(--accent);
+      box-shadow: inset 0 0 0 1px var(--accent);
+    }
+
+    .lvl-tile.done {
+      background: var(--accent-soft);
+    }
+
+    .lvl-tile-num {
+      font-size: 17px;
+      font-weight: 700;
+    }
+
+    .lvl-tile-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .lvl-tile.done .lvl-tile-meta {
+      color: var(--accent);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <div id="app">
+    <div class="hud-top">
+      <div class="hud-group">
+        <button id="btnLevels" class="level-pill" aria-label="Seleccionar nivel">
+          <span class="level-num" id="hudLevelNum">01 / 20</span>
+          <span class="level-name" id="hudLevelName">Triángulo de Penrose</span>
+        </button>
+      </div>
+      <div class="hud-group">
+        <button id="btnUndo" class="icon-btn" title="Deshacer (U)" aria-label="Deshacer">
+          <svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+        </button>
+        <button id="btnRestart" class="icon-btn" title="Reiniciar (R)" aria-label="Reiniciar">
+          <svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>
+        </button>
+        <button id="btnSound" class="icon-btn" title="Sonido" aria-label="Sonido">
+          <svg id="iconSoundOn" viewBox="0 0 24 24"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+          <svg id="iconSoundOff" viewBox="0 0 24 24" style="display:none"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>
+        </button>
+        <button id="btnTheme" class="icon-btn" title="Cambiar tema" aria-label="Cambiar tema">
+          <svg id="iconMoon" viewBox="0 0 24 24"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg id="iconSun" viewBox="0 0 24 24" style="display:none"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <canvas id="gameCanvas"></canvas>
+
+    <div id="hintToast" class="hint-toast">Desliza o haz clic para mover el cubo</div>
+
+    <div class="hud-bottom">
+      <div class="stats-pill">
+        <span>Movimientos: <strong id="hudMoves">0</strong></span>
+        <span>·</span>
+        <span>Par: <strong id="hudPar">2</strong></span>
+        <span>·</span>
+        <span>Completados: <strong id="hudCompleted">0/20</strong></span>
+      </div>
+    </div>
+
+    <div id="winOverlay" class="overlay" role="dialog" aria-modal="true">
+      <div class="card">
+        <div class="card-badge">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+        </div>
+        <h2 id="winTitle">Nivel completado</h2>
+        <p id="winSubtitle">Completado en 2 movimientos (Par 2).</p>
+        <div class="btn-row">
+          <button id="btnWinReplay" class="btn">Repetir</button>
+          <button id="btnWinNext" class="btn btn-primary">Siguiente</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="levelsOverlay" class="overlay" role="dialog" aria-modal="true">
+      <div class="card level-card">
+        <div class="level-header">
+          <h2>Niveles</h2>
+          <button id="btnCloseLevels" class="icon-btn" aria-label="Cerrar">
+            <svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+        <div id="levelGrid" class="level-grid"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+  (() => {
+    "use strict";
+
+    // =========================================================================
+    // 1. ISOMETRIC GEOMETRY & DIRECTIONS
+    // =========================================================================
+    const SQRT3_2 = Math.sqrt(3) / 2;
+
+    const DIRS = [
+      { name: "+U", da:  1, db:  0, ux:  SQRT3_2, uy:  0.5 },
+      { name: "-U", da: -1, db:  0, ux: -SQRT3_2, uy: -0.5 },
+      { name: "+V", da:  0, db:  1, ux: -SQRT3_2, uy:  0.5 },
+      { name: "-V", da:  0, db: -1, ux:  SQRT3_2, uy: -0.5 },
+      { name: "+W", da: -1, db: -1, ux:  0,       uy: -1.0 },
+      { name: "-W", da:  1, db:  1, ux:  0,       uy:  1.0 }
+    ];
+
+    const DIR_BY_NAME = Object.fromEntries(DIRS.map(d => [d.name, d]));
+    const OPPOSITE = {
+      "+U": "-U", "-U": "+U",
+      "+V": "-V", "-V": "+V",
+      "+W": "-W", "-W": "+W"
+    };
+
+    function getEdgeDir(n1, n2) {
+      const da = n2.a - n1.a;
+      const db = n2.b - n1.b;
+      for (const d of DIRS) {
+        if (d.da !== 0 && d.db !== 0) {
+          if (da === db && da !== 0 && Math.sign(da) === Math.sign(d.da)) {
+            return { dir: d, len: Math.abs(da) };
+          }
+        } else if (d.da !== 0) {
+          if (db === 0 && da !== 0 && Math.sign(da) === Math.sign(d.da)) {
+            return { dir: d, len: Math.abs(da) };
+          }
+        } else if (d.db !== 0) {
+          if (da === 0 && db !== 0 && Math.sign(db) === Math.sign(d.db)) {
+            return { dir: d, len: Math.abs(db) };
+          }
+        }
+      }
+      return null;
+    }
+
+    function isoPoint(a, b, du, dv, dw, S, originX, originY) {
+      const sx = originX + ((a - b) * SQRT3_2) * S + (du - dv) * SQRT3_2;
+      const sy = originY + ((a + b) * 0.5) * S + (0.5 * (du + dv) - dw);
+      return [sx, sy];
+    }
+
+    // =========================================================================
+    // 2. 20 HANDCRAFTED & BFS-VERIFIED HOCUS LEVELS
+    // =========================================================================
+    const LEVELS = [
+      {
+        name: "Triángulo de Penrose",
+        nodes: [
+          { id: "A", a: 0, b: 0 },
+          { id: "B", a: 4, b: 0 },
+          { id: "C", a: 0, b: -4 },
+          { id: "D", a: -2, b: 0 }
+        ],
+        edges: [["A", "B"], ["B", "C"], ["C", "A"], ["A", "D"]],
+        start: "B",
+        goal: "D"
+      },
+      {
+        name: "Escalera Imposible",
+        nodes: [
+          { id: "N0", a: -2, b: 2 },
+          { id: "N1", a: 0, b: 2 },
+          { id: "N2", a: 0, b: 0 },
+          { id: "N3", a: 2, b: 0 },
+          { id: "N4", a: 2, b: -2 },
+          { id: "N5", a: -2, b: -2 },
+          { id: "N6", a: 4, b: 0 }
+        ],
+        edges: [
+          ["N0", "N1"], ["N1", "N2"], ["N2", "N3"],
+          ["N3", "N4"], ["N4", "N5"], ["N5", "N0"],
+          ["N3", "N6"]
+        ],
+        start: "N0",
+        goal: "N6"
+      },
+      {
+        name: "Bifurcación",
+        nodes: [
+          { id: "A", a: 0, b: 0 },
+          { id: "B", a: 3, b: 0 },
+          { id: "C", a: 3, b: 3 },
+          { id: "D", a: 0, b: 3 },
+          { id: "E", a: 3, b: -3 },
+          { id: "F", a: 0, b: -3 },
+          { id: "G", a: -2, b: 3 }
+        ],
+        edges: [
+          ["A", "B"], ["B", "C"], ["C", "D"], ["D", "A"],
+          ["B", "E"], ["E", "F"], ["F", "A"],
+          ["D", "G"]
+        ],
+        start: "F",
+        goal: "G"
+      },
+      {
+        name: "Cubo de Necker",
+        nodes: [
+          { id: "T0", a: 0, b: -3 },
+          { id: "T1", a: 3, b: -3 },
+          { id: "T2", a: 3, b: 0 },
+          { id: "T3", a: 0, b: 0 },
+          { id: "B0", a: 2, b: -1 },
+          { id: "B1", a: 5, b: -1 },
+          { id: "B2", a: 5, b: 2 },
+          { id: "B3", a: 2, b: 2 },
+          { id: "G", a: 7, b: 2 }
+        ],
+        edges: [
+          ["T0", "T1", 0], ["T1", "T2", 0], ["T2", "T3", 0], ["T3", "T0", 0],
+          ["B0", "B1", 1], ["B1", "B2", 1], ["B2", "B3", 1], ["B3", "B0", 1],
+          ["T0", "B0", 0], ["T1", "B1", 0], ["T2", "B2", 0], ["T3", "B3", 1],
+          ["B2", "G", 1]
+        ],
+        start: "T0",
+        goal: "G"
+      },
+      {
+        name: "Puente Cruzado",
+        nodes: [
+          { id: "A", a: -2, b: 0 },
+          { id: "B", a: 2, b: 0 },
+          { id: "C", a: 2, b: -3 },
+          { id: "D", a: 0, b: -3 },
+          { id: "E", a: 0, b: 3 },
+          { id: "F", a: 4, b: 3 }
+        ],
+        edges: [
+          ["A", "B", 0],
+          ["B", "C", 0],
+          ["C", "D", 0],
+          ["D", "E", 1],
+          ["E", "F", 0]
+        ],
+        start: "A",
+        goal: "F"
+      },
+      {
+        name: "Doble Lazo",
+        nodes: [
+          { id: "C0", a: 0, b: 0 },
+          { id: "L1", a: -3, b: 0 },
+          { id: "L2", a: -3, b: -3 },
+          { id: "R1", a: 3, b: 0 },
+          { id: "R2", a: 3, b: 3 },
+          { id: "L3", a: 0, b: -3 },
+          { id: "R3", a: 0, b: 3 },
+          { id: "END", a: 5, b: 3 }
+        ],
+        edges: [
+          ["C0", "L1"], ["L1", "L2"], ["L2", "L3"], ["L3", "C0"],
+          ["C0", "R1"], ["R1", "R2"], ["R2", "R3"], ["R3", "C0"],
+          ["R2", "END"]
+        ],
+        start: "L2",
+        goal: "END"
+      },
+      {
+        name: "Mirador",
+        nodes: [
+          { id: "A", a: 0, b: 2 },
+          { id: "B", a: 0, b: -2 },
+          { id: "C", a: 4, b: -2 },
+          { id: "D", a: 4, b: 2 },
+          { id: "E", a: -3, b: 0 },
+          { id: "F", a: 3, b: 0 },
+          { id: "G", a: 3, b: -4 },
+          { id: "H", a: 0, b: -4 }
+        ],
+        edges: [
+          ["A", "B", 0], ["B", "C", 0], ["C", "D", 0], ["D", "A", 1],
+          ["E", "F", 1],
+          ["F", "G", 1], ["G", "H", 0], ["H", "B", 0]
+        ],
+        start: "E",
+        goal: "D"
+      },
+      {
+        name: "Espejismo",
+        nodes: [
+          { id: "N0", a: 0, b: 0 },
+          { id: "N1", a: 3, b: 0 },
+          { id: "N2", a: 3, b: -3 },
+          { id: "N3", a: 0, b: -3 },
+          { id: "N4", a: -3, b: -3 },
+          { id: "N5", a: -3, b: 0 },
+          { id: "N6", a: 0, b: 3 },
+          { id: "N7", a: 3, b: 3 },
+          { id: "G", a: -3, b: 3 },
+          { id: "G2", a: -3, b: 5 }
+        ],
+        edges: [
+          ["N0", "N1"], ["N1", "N2"], ["N2", "N3"], ["N3", "N0"],
+          ["N3", "N4"], ["N4", "N5"], ["N5", "N0"],
+          ["N1", "N7"], ["N7", "N6"], ["N6", "G"], ["G", "G2"]
+        ],
+        start: "N4",
+        goal: "G2"
+      },
+      {
+        name: "Tejido",
+        nodes: [
+          { id: "A", a: -3, b: 0 },
+          { id: "B", a: 3, b: 0 },
+          { id: "C", a: 3, b: -3 },
+          { id: "D", a: -1, b: -3 },
+          { id: "E", a: -1, b: 3 },
+          { id: "F", a: 1, b: 3 },
+          { id: "G", a: 1, b: -4 },
+          { id: "H", a: -3, b: -4 },
+          { id: "I", a: -3, b: -1 }
+        ],
+        edges: [
+          ["A", "B", 1],
+          ["B", "C", 1],
+          ["C", "D", 1],
+          ["D", "E", 2],
+          ["E", "F", 0],
+          ["F", "G", 0],
+          ["G", "H", 0],
+          ["H", "I", 0]
+        ],
+        start: "A",
+        goal: "I"
+      },
+      {
+        name: "Tridente",
+        nodes: [
+          { id: "S", a: 0, b: 4 },
+          { id: "M", a: 0, b: 0 },
+          { id: "L1", a: -3, b: 0 },
+          { id: "L2", a: -3, b: -3 },
+          { id: "C2", a: 0, b: -3 },
+          { id: "R1", a: 3, b: 0 },
+          { id: "R2", a: 3, b: -3 },
+          { id: "T", a: 3, b: 4 },
+          { id: "G", a: -3, b: 4 }
+        ],
+        edges: [
+          ["S", "M"], ["M", "L1"], ["L1", "L2"], ["L2", "C2"], ["C2", "M"],
+          ["M", "R1"], ["R1", "R2"], ["R2", "C2"],
+          ["R1", "T"], ["T", "S"], ["S", "G"]
+        ],
+        start: "L2",
+        goal: "G"
+      },
+      {
+        name: "Portal I",
+        nodes: [
+          { id: "A1", a: -3, b: 1 },
+          { id: "A2", a: 0, b: 1 },
+          { id: "A3", a: 0, b: -2 },
+          { id: "B1", a: 2, b: 1 },
+          { id: "B2", a: 5, b: 1 },
+          { id: "B3", a: 5, b: -2 },
+          { id: "B4", a: 2, b: -2 },
+          { id: "B5", a: 5, b: -4 }
+        ],
+        edges: [
+          ["A1", "A2"], ["A2", "A3"],
+          ["B1", "B2"], ["B2", "B3"], ["B3", "B4"], ["B4", "B1"], ["B3", "B5"]
+        ],
+        portals: [["A3", "B1", 0]],
+        start: "A1",
+        goal: "B5"
+      },
+      {
+        name: "Salto Dimensional",
+        nodes: [
+          { id: "N0", a: -3, b: 2 },
+          { id: "N1", a: 0, b: 2 },
+          { id: "N2", a: 0, b: -1 },
+          { id: "N3", a: -3, b: -1 },
+          { id: "M0", a: 2, b: 0 },
+          { id: "M1", a: 5, b: 0 },
+          { id: "M2", a: 5, b: -3 },
+          { id: "M3", a: 2, b: -3 },
+          { id: "M4", a: -1, b: -3 }
+        ],
+        edges: [
+          ["N0", "N1"], ["N1", "N2"], ["N2", "N3"], ["N3", "N0"],
+          ["M0", "M1"], ["M1", "M2"], ["M2", "M3"], ["M3", "M0"],
+          ["M3", "M4"]
+        ],
+        portals: [["N2", "M0", 0]],
+        start: "N0",
+        goal: "M4"
+      },
+      {
+        name: "Laberinto de Escher",
+        nodes: [
+          { id: "A", a: -4, b: 0 },
+          { id: "B", a: 0, b: 0 },
+          { id: "C", a: 4, b: 0 },
+          { id: "D", a: 4, b: -4 },
+          { id: "E", a: 0, b: -4 },
+          { id: "F", a: -4, b: -4 },
+          { id: "G", a: -2, b: 2 },
+          { id: "H", a: 2, b: 2 },
+          { id: "I", a: 2, b: -2 },
+          { id: "J", a: -2, b: -2 }
+        ],
+        edges: [
+          ["A", "B", 0], ["B", "C", 0], ["C", "D", 0], ["D", "E", 0], ["E", "F", 0], ["F", "A", 0],
+          ["B", "E", 0],
+          ["G", "H", 1], ["H", "I", 1], ["I", "J", 1], ["J", "G", 1],
+          ["A", "G", 0], ["F", "J", 0]
+        ],
+        start: "C",
+        goal: "I"
+      },
+      {
+        name: "Doble Portal",
+        nodes: [
+          { id: "A0", a: -4, b: 2 },
+          { id: "A1", a: -1, b: 2 },
+          { id: "A2", a: -1, b: -1 },
+          { id: "B0", a: 1, b: 2 },
+          { id: "B1", a: 4, b: 2 },
+          { id: "B2", a: 1, b: -1 },
+          { id: "B3", a: 4, b: -1 },
+          { id: "C0", a: -2, b: -3 },
+          { id: "C1", a: 2, b: -3 },
+          { id: "C2", a: 2, b: -5 },
+          { id: "C3", a: -1, b: -5 }
+        ],
+        edges: [
+          ["A0", "A1"], ["A1", "A2"],
+          ["B0", "B1"], ["B1", "B2"], ["B2", "B0"], ["B1", "B3"],
+          ["C0", "C1"], ["C1", "C2"], ["C2", "C3"]
+        ],
+        portals: [["A2", "B0", 0], ["B3", "C0", 1]],
+        start: "A0",
+        goal: "C3"
+      },
+      {
+        name: "La Espiral",
+        nodes: [
+          { id: "N0", a: 0, b: 0 },
+          { id: "N1", a: 2, b: 0 },
+          { id: "N2", a: 2, b: -2 },
+          { id: "N3", a: -1, b: -2 },
+          { id: "N4", a: -1, b: 2 },
+          { id: "N5", a: 4, b: 2 },
+          { id: "N6", a: 4, b: -4 },
+          { id: "N7", a: -3, b: -4 },
+          { id: "N8", a: -3, b: 4 },
+          { id: "N9", a: 1, b: 4 }
+        ],
+        edges: [
+          ["N0", "N1", 0], ["N1", "N2", 0], ["N2", "N3", 0], ["N3", "N4", 1],
+          ["N4", "N5", 0], ["N5", "N6", 0], ["N6", "N7", 0], ["N7", "N8", 0], ["N8", "N9", 0]
+        ],
+        start: "N0",
+        goal: "N9"
+      },
+      {
+        name: "Paradoja",
+        nodes: [
+          { id: "A", a: -3, b: 0 },
+          { id: "B", a: 0, b: 0 },
+          { id: "C", a: 0, b: -3 },
+          { id: "D", a: -3, b: -3 },
+          { id: "E", a: 2, b: 2 },
+          { id: "F", a: 5, b: 2 },
+          { id: "G", a: 5, b: -1 },
+          { id: "H", a: 2, b: -1 },
+          { id: "X", a: 0, b: 3 },
+          { id: "Y", a: 3, b: 3 },
+          { id: "Z", a: 3, b: 5 }
+        ],
+        edges: [
+          ["A", "B", 0], ["B", "C", 0], ["C", "D", 0], ["D", "A", 0],
+          ["E", "F", 0], ["F", "G", 0], ["G", "H", 0], ["H", "E", 0],
+          ["B", "E", 0], ["B", "X", 0], ["X", "Y", 0], ["Y", "Z", 0]
+        ],
+        portals: [["C", "G", 0]],
+        start: "D",
+        goal: "Z"
+      },
+      {
+        name: "Vértigo",
+        nodes: [
+          { id: "B0", a: -2, b: 3 },
+          { id: "B1", a: 2, b: 3 },
+          { id: "B2", a: 2, b: -1 },
+          { id: "B3", a: -2, b: -1 },
+          { id: "T0", a: 0, b: 1 },
+          { id: "T1", a: 4, b: 1 },
+          { id: "T2", a: 4, b: -3 },
+          { id: "T3", a: 0, b: -3 },
+          { id: "U0", a: -4, b: -1 },
+          { id: "U1", a: -4, b: -4 },
+          { id: "G0", a: -1, b: -4 }
+        ],
+        edges: [
+          ["B0", "B1", 0], ["B1", "B2", 0], ["B2", "B3", 0], ["B3", "B0", 0],
+          ["T0", "T1", 1], ["T1", "T2", 1], ["T2", "T3", 1], ["T3", "T0", 1],
+          ["B3", "U0", 0], ["U0", "U1", 0], ["U1", "G0", 0]
+        ],
+        portals: [["B1", "T0", 0], ["T2", "B2", 1]],
+        start: "B0",
+        goal: "G0"
+      },
+      {
+        name: "Simetría Rota",
+        nodes: [
+          { id: "L0", a: -4, b: 0 },
+          { id: "L1", a: -1, b: 0 },
+          { id: "L2", a: -1, b: -3 },
+          { id: "L3", a: -4, b: -3 },
+          { id: "R0", a: 1, b: 0 },
+          { id: "R1", a: 4, b: 0 },
+          { id: "R2", a: 4, b: -3 },
+          { id: "R3", a: 1, b: -3 },
+          { id: "M0", a: -1, b: 3 },
+          { id: "M1", a: 1, b: 3 },
+          { id: "G1", a: 4, b: 3 },
+          { id: "G2", a: 4, b: 5 }
+        ],
+        edges: [
+          ["L0", "L1", 0], ["L1", "L2", 0], ["L2", "L3", 0], ["L3", "L0", 0],
+          ["R0", "R1", 0], ["R1", "R2", 0], ["R2", "R3", 0], ["R3", "R0", 0],
+          ["L1", "M0", 0], ["M0", "M1", 0], ["M1", "R0", 0], ["R1", "G1", 0], ["G1", "G2", 0]
+        ],
+        portals: [["L3", "R3", 0]],
+        start: "L0",
+        goal: "G2"
+      },
+      {
+        name: "Nudo Imposible",
+        nodes: [
+          { id: "A", a: -3, b: 1 },
+          { id: "B", a: 3, b: 1 },
+          { id: "C", a: 3, b: -2 },
+          { id: "D", a: -1, b: -2 },
+          { id: "E", a: -1, b: 4 },
+          { id: "F", a: 1, b: 4 },
+          { id: "G", a: 1, b: -4 },
+          { id: "H", a: -3, b: -4 },
+          { id: "I", a: -3, b: -1 },
+          { id: "J", a: 5, b: -1 }
+        ],
+        edges: [
+          ["A", "B", 0], ["B", "C", 0], ["C", "D", 0],
+          ["D", "E", 1],
+          ["E", "F", 0],
+          ["F", "G", 1],
+          ["G", "H", 0], ["H", "I", 0],
+          ["I", "J", 2]
+        ],
+        portals: [["I", "A", 0]],
+        start: "E",
+        goal: "J"
+      },
+      {
+        name: "El Infinito",
+        nodes: [
+          { id: "A0", a: -4, b: 2 },
+          { id: "A1", a: 0, b: 2 },
+          { id: "A2", a: 0, b: -2 },
+          { id: "A3", a: -4, b: -2 },
+          { id: "B0", a: 1, b: 0 },
+          { id: "B1", a: 5, b: 0 },
+          { id: "B2", a: 5, b: -4 },
+          { id: "B3", a: 1, b: -4 },
+          { id: "C0", a: -2, b: 4 },
+          { id: "C1", a: 4, b: 4 },
+          { id: "C2", a: 4, b: 2 },
+          { id: "C3", a: 2, b: 2 },
+          { id: "G0", a: 1, b: -6 }
+        ],
+        edges: [
+          ["A0", "A1", 0], ["A1", "A2", 0], ["A2", "A3", 0], ["A3", "A0", 0],
+          ["B0", "B1", 1], ["B1", "B2", 1], ["B2", "B3", 1],
+          ["C3", "C2", 0], ["C2", "C1", 0], ["C1", "C0", 0], ["C0", "A0", 0],
+          ["B3", "G0", 1]
+        ],
+        portals: [["A2", "C3", 0], ["C1", "B0", 1]],
+        start: "A1",
+        goal: "G0"
+      }
+    ];
+
+    function compileLevel(raw) {
+      const nodeMap = new Map();
+      const nodes = raw.nodes.map(n => {
+        const obj = { id: n.id, a: n.a, b: n.b, dirs: new Set(), adj: [], layer: Infinity };
+        nodeMap.set(n.id, obj);
+        return obj;
+      });
+
+      const edges = [];
+      let maxLayer = 0;
+
+      for (const e of raw.edges) {
+        const [uId, vId, layer = 0] = e;
+        const n1 = nodeMap.get(uId);
+        const n2 = nodeMap.get(vId);
+        const info = getEdgeDir(n1, n2);
+        const revDir = DIR_BY_NAME[OPPOSITE[info.dir.name]];
+        n1.dirs.add(info.dir.name);
+        n2.dirs.add(revDir.name);
+        n1.adj.push({ to: vId, dir: info.dir, len: info.len, layer });
+        n2.adj.push({ to: uId, dir: revDir, len: info.len, layer });
+        n1.layer = Math.min(n1.layer, layer);
+        n2.layer = Math.min(n2.layer, layer);
+        if (layer > maxLayer) maxLayer = layer;
+        edges.push({ u: n1, v: n2, dir: info.dir, revDir, len: info.len, layer });
+      }
+
+      for (const n of nodes) {
+        if (!Number.isFinite(n.layer)) n.layer = 0;
+      }
+
+      const portalMap = new Map();
+      const portalInfo = new Map();
+      for (const [p1, p2, kind = 0] of (raw.portals || [])) {
+        portalMap.set(p1, p2);
+        portalMap.set(p2, p1);
+        portalInfo.set(p1, kind);
+        portalInfo.set(p2, kind);
+      }
+
+      function slideSim(startId, dirName) {
+        let curr = startId;
+        while (true) {
+          const node = nodeMap.get(curr);
+          const nextEdge = node.adj.find(e => e.dir.name === dirName);
+          if (!nextEdge) break;
+          curr = nextEdge.to;
+          if (curr === raw.goal) break;
+          if (portalMap.has(curr)) {
+            curr = portalMap.get(curr);
+            break;
+          }
+          const nextNode = nodeMap.get(curr);
+          if (nextNode.adj.length !== 2) break;
+          if (!nextNode.adj.some(e => e.dir.name === dirName)) break;
+        }
+        return curr;
+      }
+
+      let par = 1;
+      const dist = new Map([[raw.start, 0]]);
+      const q = [raw.start];
+      while (q.length > 0) {
+        const u = q.shift();
+        if (u === raw.goal) { par = dist.get(u); break; }
+        for (const edge of nodeMap.get(u).adj) {
+          const v = slideSim(u, edge.dir.name);
+          if (!dist.has(v)) {
+            dist.set(v, dist.get(u) + 1);
+            q.push(v);
+          }
+        }
+      }
+
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const n of nodes) {
+        const x = (n.a - n.b) * SQRT3_2;
+        const y = (n.a + n.b) * 0.5;
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+
+      return {
+        name: raw.name,
+        nodes,
+        nodeMap,
+        edges,
+        maxLayer,
+        portalMap,
+        portalInfo,
+        start: raw.start,
+        goal: raw.goal,
+        par,
+        bounds: { minX, maxX, minY, maxY }
+      };
+    }
+
+    const COMPILED_LEVELS = LEVELS.map(compileLevel);
+
+    // =========================================================================
+    // 3. PERSISTENCE & ACOUSTIC WEB AUDIO ENGINE (100% OFFLINE)
+    // =========================================================================
+    const STORAGE_KEY = "hocus_offline_v1";
+    let saveState = {
+      currentLevel: 0,
+      bestMoves: {},
+      dark: false,
+      muted: false
+    };
+
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && typeof parsed === "object") {
+          saveState = { ...saveState, ...parsed };
+        }
+      }
+    } catch (_) {}
+
+    function persistState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(saveState));
+      } catch (_) {}
+    }
+
+    let audioCtx = null;
+    let audioBus = null;
+    let noiseBuffer = null;
+
+    function createImpulseResponse(ctx, duration, decay) {
+      const len = Math.floor(ctx.sampleRate * duration);
+      const buf = ctx.createBuffer(2, len, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const data = buf.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const env = Math.pow(1 - i / len, decay);
+          const white = Math.random() * 2 - 1;
+          lp = lp * 0.65 + white * 0.35; // warm damped room tail
+          data[i] = lp * env;
+        }
+      }
+      return buf;
+    }
+
+    function createNoiseBuffer(ctx) {
+      const len = Math.floor(ctx.sampleRate * 0.4);
+      const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+      const data = buf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < len; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        data[i] = (b0 + b1 + b2 + w * 0.08) * 1.4;
+      }
+      return buf;
+    }
+
+    function ensureAudio() {
+      if (saveState.muted) return null;
+      if (!audioCtx) {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return null;
+        audioCtx = new Ctx();
+
+        const comp = audioCtx.createDynamicsCompressor();
+        comp.threshold.value = -16;
+        comp.knee.value = 18;
+        comp.ratio.value = 4;
+        comp.connect(audioCtx.destination);
+
+        const dry = audioCtx.createGain();
+        dry.gain.value = 0.85;
+        dry.connect(comp);
+
+        const wet = audioCtx.createGain();
+        wet.gain.value = 0.24;
+        const convolver = audioCtx.createConvolver();
+        convolver.buffer = createImpulseResponse(audioCtx, 0.55, 2.7);
+        wet.connect(convolver);
+        convolver.connect(comp);
+
+        noiseBuffer = createNoiseBuffer(audioCtx);
+        audioBus = { dry, wet };
+      }
+      if (audioCtx.state === "suspended") {
+        audioCtx.resume().catch(() => {});
+      }
+      return audioCtx;
+    }
+
+    function routeNode(node, wetRatio = 0.35) {
+      node.connect(audioBus.dry);
+      if (wetRatio > 0) {
+        const send = audioCtx.createGain();
+        send.gain.value = wetRatio;
+        node.connect(send);
+        send.connect(audioBus.wet);
+      }
+    }
+
+    // Soft ceramic/wood slide whoosh + gentle marimba pluck
+    function sfxSlide(len = 2) {
+      const ctx = ensureAudio();
+      if (!ctx || !audioBus) return;
+      const now = ctx.currentTime;
+      const dur = Math.min(0.16, 0.07 + len * 0.015);
+
+      // Filtered friction brush
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.Q.value = 2.6;
+      bp.frequency.setValueAtTime(650, now);
+      bp.frequency.exponentialRampToValueAtTime(1450, now + dur);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(0.0001, now);
+      nGain.gain.linearRampToValueAtTime(0.04, now + 0.014);
+      nGain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+      src.connect(bp);
+      bp.connect(nGain);
+      routeNode(nGain, 0.25);
+      src.start(now);
+      src.stop(now + dur + 0.02);
+
+      // Subtle marimba pitch body
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(293.66, now);
+      osc.frequency.exponentialRampToValueAtTime(329.63, now + 0.06);
+      const oGain = ctx.createGain();
+      oGain.gain.setValueAtTime(0.0001, now);
+      oGain.gain.linearRampToValueAtTime(0.042, now + 0.008);
+      oGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.09);
+      osc.connect(oGain);
+      routeNode(oGain, 0.35);
+      osc.start(now);
+      osc.stop(now + 0.11);
+    }
+
+    // Tactile wooden/stone block "tock" on arrival
+    function sfxArrive() {
+      const ctx = ensureAudio();
+      if (!ctx || !audioBus) return;
+      const now = ctx.currentTime;
+
+      // Resonant wooden body
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(215, now);
+      osc.frequency.exponentialRampToValueAtTime(112, now + 0.042);
+
+      const gain = ctx.createGain();
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.linearRampToValueAtTime(0.095, now + 0.004);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.065);
+      osc.connect(gain);
+      routeNode(gain, 0.3);
+      osc.start(now);
+      osc.stop(now + 0.08);
+
+      // Crisp micro transient click
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuffer;
+      const bp = ctx.createBiquadFilter();
+      bp.type = "bandpass";
+      bp.frequency.value = 1150;
+      bp.Q.value = 3.0;
+      const cGain = ctx.createGain();
+      cGain.gain.setValueAtTime(0.055, now);
+      cGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.016);
+      src.connect(bp);
+      bp.connect(cGain);
+      routeNode(cGain, 0.15);
+      src.start(now);
+      src.stop(now + 0.025);
+    }
+
+    // Soft ethereal portal chime
+    function sfxPortal() {
+      const ctx = ensureAudio();
+      if (!ctx || !audioBus) return;
+      const now = ctx.currentTime;
+      const freqs = [587.33, 880.0, 1174.66];
+      freqs.forEach((f, idx) => {
+        const t0 = now + idx * 0.045;
+        const osc = ctx.createOscillator();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(f, t0);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.045 / (idx * 0.4 + 1), t0 + 0.012);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.28);
+        osc.connect(g);
+        routeNode(g, 0.65);
+        osc.start(t0);
+        osc.stop(t0 + 0.32);
+      });
+    }
+
+    // Damped low bump when blocked
+    function sfxBump() {
+      const ctx = ensureAudio();
+      if (!ctx || !audioBus) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(102, now);
+      osc.frequency.exponentialRampToValueAtTime(52, now + 0.06);
+
+      const lp = ctx.createBiquadFilter();
+      lp.type = "lowpass";
+      lp.frequency.value = 260;
+
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, now);
+      g.gain.linearRampToValueAtTime(0.075, now + 0.005);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.07);
+
+      osc.connect(lp);
+      lp.connect(g);
+      routeNode(g, 0.15);
+      osc.start(now);
+      osc.stop(now + 0.085);
+    }
+
+    // Delicate UI button tap
+    function sfxTap() {
+      const ctx = ensureAudio();
+      if (!ctx || !audioBus) return;
+      const now = ctx.currentTime;
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(340, now + 0.018);
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.032, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + 0.024);
+      osc.connect(g);
+      routeNode(g, 0.1);
+      osc.start(now);
+      osc.stop(now + 0.03);
+    }
+
+    // Warm felt-piano / kalimba harmonic arpeggio on level win
+    function sfxWin() {
+      const ctx = ensureAudio();
+      if (!ctx || !audioBus) return;
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99, 987.77, 1174.66]; // C5 E5 G5 B5 D6
+      notes.forEach((freq, i) => {
+        const t0 = now + i * 0.085;
+        const lp = ctx.createBiquadFilter();
+        lp.type = "lowpass";
+        lp.frequency.setValueAtTime(2200, t0);
+        lp.frequency.exponentialRampToValueAtTime(900, t0 + 0.65);
+
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(0.06, t0 + 0.016);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.78);
+
+        [-0.003, 0.003].forEach((det) => {
+          const osc = ctx.createOscillator();
+          osc.type = i % 2 === 0 ? "triangle" : "sine";
+          osc.frequency.setValueAtTime(freq * (1 + det), t0);
+          osc.connect(lp);
+          osc.start(t0);
+          osc.stop(t0 + 0.82);
+        });
+
+        lp.connect(g);
+        routeNode(g, 0.6);
+      });
+    }
+
+    // =========================================================================
+    // 4. GAME STATE & OFFSCREEN LAYER CACHE
+    // =========================================================================
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+
+    const hudLevelNum = document.getElementById("hudLevelNum");
+    const hudLevelName = document.getElementById("hudLevelName");
+    const hudMoves = document.getElementById("hudMoves");
+    const hudPar = document.getElementById("hudPar");
+    const hudCompleted = document.getElementById("hudCompleted");
+    const btnUndo = document.getElementById("btnUndo");
+    const btnRestart = document.getElementById("btnRestart");
+    const btnSound = document.getElementById("btnSound");
+    const iconSoundOn = document.getElementById("iconSoundOn");
+    const iconSoundOff = document.getElementById("iconSoundOff");
+    const btnTheme = document.getElementById("btnTheme");
+    const iconMoon = document.getElementById("iconMoon");
+    const iconSun = document.getElementById("iconSun");
+    const hintToast = document.getElementById("hintToast");
+    const winOverlay = document.getElementById("winOverlay");
+    const winTitle = document.getElementById("winTitle");
+    const winSubtitle = document.getElementById("winSubtitle");
+    const btnWinReplay = document.getElementById("btnWinReplay");
+    const btnWinNext = document.getElementById("btnWinNext");
+    const btnLevels = document.getElementById("btnLevels");
+    const levelsOverlay = document.getElementById("levelsOverlay");
+    const btnCloseLevels = document.getElementById("btnCloseLevels");
+    const levelGrid = document.getElementById("levelGrid");
+
+    let levelIndex = Math.max(0, Math.min(COMPILED_LEVELS.length - 1, saveState.currentLevel || 0));
+    let level = COMPILED_LEVELS[levelIndex];
+    let currentNodeId = level.start;
+    let history = [];
+    let moves = 0;
+    let won = false;
+    let hintDismissed = Object.keys(saveState.bestMoves).length > 0;
+
+    let anim = null;
+    let cubeVisual = { a: 0, b: 0, scale: 1, sink: 0, layer: 0 };
+    let particles = [];
+    let ripples = [];
+    let bumpShake = { t: 0, ux: 0, uy: 0 };
+
+    let view = { w: 0, h: 0, dpr: 1, S: 44, r: 10, originX: 0, originY: 0 };
+    let layerCache = null; // { backdrop, layers: [offscreenCanvas...] }
+
+    function getPalette() {
+      if (saveState.dark) {
+        return {
+          bgInner: "#1D2027",
+          bgOuter: "#101216",
+          gridLine: "rgba(255, 255, 255, 0.025)",
+          topA: "#454A57",
+          topB: "#363A45",
+          leftA: "#2D303A",
+          leftB: "#23262E",
+          rightA: "#1F2129",
+          rightB: "#17181E",
+          hairline: "rgba(255, 255, 255, 0.14)",
+          bevel: "rgba(255, 255, 255, 0.24)",
+          valley: "rgba(0, 0, 0, 0.45)",
+          dropShadow: "rgba(0, 0, 0, 0.42)",
+          overpassShadow: "rgba(0, 0, 0, 0.48)",
+          cubeTopA: "#FF6B76",
+          cubeTopB: "#EA3B48",
+          cubeLeftA: "#D82B39",
+          cubeLeftB: "#B51D2A",
+          cubeRightA: "#A31824",
+          cubeRightB: "#7E0E18",
+          cubeBevel: "rgba(255, 210, 214, 0.55)",
+          cubeHairline: "rgba(25, 4, 6, 0.5)",
+          goalRim: "rgba(255, 255, 255, 0.18)",
+          goalWallL: "#911923",
+          goalWallR: "#680E16",
+          goalPit: "#2C0508",
+          goalGlow: "#FF5C67",
+          portals: ["#2EC4B6", "#F4A261"],
+          hintDot: "rgba(255, 92, 103, 0.62)"
+        };
+      }
+      return {
+        bgInner: "#FAF8F3",
+        bgOuter: "#E8E3D7",
+        gridLine: "rgba(37, 35, 33, 0.032)",
+        topA: "#FFFFFF",
+        topB: "#F5F2EB",
+        leftA: "#E7E2D7",
+        leftB: "#DBD5C8",
+        rightA: "#CEC7B9",
+        rightB: "#BFB7A7",
+        hairline: "rgba(42, 38, 34, 0.22)",
+        bevel: "rgba(255, 255, 255, 0.72)",
+        valley: "rgba(42, 38, 34, 0.28)",
+        dropShadow: "rgba(42, 35, 24, 0.14)",
+        overpassShadow: "rgba(35, 30, 22, 0.20)",
+        cubeTopA: "#FF6671",
+        cubeTopB: "#E63946",
+        cubeLeftA: "#D62B38",
+        cubeLeftB: "#B81E2B",
+        cubeRightA: "#AA1A26",
+        cubeRightB: "#89101A",
+        cubeBevel: "rgba(255, 224, 226, 0.62)",
+        cubeHairline: "rgba(70, 12, 18, 0.38)",
+        goalRim: "rgba(255, 255, 255, 0.65)",
+        goalWallL: "#B2212D",
+        goalWallR: "#80121C",
+        goalPit: "#3E070C",
+        goalGlow: "#FF4D5A",
+        portals: ["#189A8C", "#DE8821"],
+        hintDot: "rgba(224, 53, 66, 0.56)"
+      };
+    }
+
+    function computeViewMetrics() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+      view.w = rect.width;
+      view.h = rect.height;
+      view.dpr = dpr;
+      canvas.width = Math.round(rect.width * dpr);
+      canvas.height = Math.round(rect.height * dpr);
+
+      const { minX, maxX, minY, maxY } = level.bounds;
+      const spanX = Math.max(2.6, maxX - minX + 1.9);
+      const spanY = Math.max(2.6, maxY - minY + 1.9);
+      const availW = Math.max(180, view.w - 48);
+      const availH = Math.max(220, view.h - 170);
+      const S = Math.max(24, Math.min(68, Math.min(availW / spanX, availH / spanY)));
+
+      view.S = S;
+      view.r = S * 0.25;
+      const midX = (minX + maxX) * 0.5;
+      const midY = (minY + maxY) * 0.5;
+      view.originX = view.w * 0.5 - midX * S;
+      view.originY = view.h * 0.5 + 4 - midY * S;
+
+      rebuildLayerCache();
+    }
+
+    // =========================================================================
+    // 5. LAYER GEOMETRY & OFF-SCREEN STUDIO RENDERING
+    // =========================================================================
+    function makeOffscreen() {
+      const c = document.createElement("canvas");
+      c.width = canvas.width;
+      c.height = canvas.height;
+      return c;
+    }
+
+    function fillPolyCtx(c, pts, fillStyle) {
+      c.beginPath();
+      c.moveTo(pts[0][0], pts[0][1]);
+      for (let i = 1; i < pts.length; i++) c.lineTo(pts[i][0], pts[i][1]);
+      c.closePath();
+      c.fillStyle = fillStyle;
+      c.fill();
+    }
+
+    function strokeLineCtx(c, p1, p2, color, width) {
+      c.beginPath();
+      c.moveTo(p1[0], p1[1]);
+      c.lineTo(p2[0], p2[1]);
+      c.strokeStyle = color;
+      c.lineWidth = width;
+      c.lineCap = "round";
+      c.stroke();
+    }
+
+    function makeDirectionalGrad(c, colorA, colorB) {
+      const g = c.createLinearGradient(0, 0, view.w * 0.85, view.h * 0.9);
+      g.addColorStop(0, colorA);
+      g.addColorStop(1, colorB);
+      return g;
+    }
+
+    function drawHalfBeamSilhouette(c, n, axis, sign, halfLenPx, r, S, ox, oy, fillStyle, oxShift = 0, oyShift = 0) {
+      const p = (du, dv, dw) => {
+        const pt = isoPoint(n.a, n.b, du, dv, dw, S, ox, oy);
+        return [pt[0] + oxShift, pt[1] + oyShift];
+      };
+      const s0 = sign > 0 ? r : -halfLenPx;
+      const s1 = sign > 0 ? halfLenPx : -r;
+      if (axis === "U") {
+        fillPolyCtx(c, [p(s0, -r, r), p(s1, -r, r), p(s1, r, -r), p(s0, r, -r)], fillStyle);
+      } else if (axis === "V") {
+        fillPolyCtx(c, [p(-r, s0, r), p(-r, s1, r), p(r, s1, -r), p(r, s0, -r)], fillStyle);
+      } else {
+        fillPolyCtx(c, [p(-r, r, s0), p(-r, r, s1), p(r, -r, s1), p(r, -r, s0)], fillStyle);
+      }
+    }
+
+    function drawNodeSilhouette(c, n, r, S, ox, oy, fillStyle, oxShift = 0, oyShift = 0) {
+      const p = (du, dv, dw) => {
+        const pt = isoPoint(n.a, n.b, du, dv, dw, S, ox, oy);
+        return [pt[0] + oxShift, pt[1] + oyShift];
+      };
+      fillPolyCtx(c, [
+        p(-r, -r,  r), p( r, -r,  r), p( r, -r, -r),
+        p( r,  r, -r), p(-r,  r, -r), p(-r,  r,  r)
+      ], fillStyle);
+    }
+
+    function drawHalfBeamFaces(c, n, axis, sign, halfLenPx, r, S, ox, oy, fills, pal, lineW) {
+      const p = (du, dv, dw) => isoPoint(n.a, n.b, du, dv, dw, S, ox, oy);
+      const s0 = sign > 0 ? r - 0.55 : -halfLenPx - 0.55;
+      const s1 = sign > 0 ? halfLenPx + 0.55 : -r + 0.55;
+
+      if (axis === "U") {
+        fillPolyCtx(c, [p(s0, -r, r), p(s1, -r, r), p(s1, r, r), p(s0, r, r)], fills.top);
+        fillPolyCtx(c, [p(s0, r, r), p(s1, r, r), p(s1, r, -r), p(s0, r, -r)], fills.left);
+        strokeLineCtx(c, p(s0, r, r), p(s1, r, r), pal.bevel, lineW * 1.1);
+      } else if (axis === "V") {
+        fillPolyCtx(c, [p(-r, s0, r), p(-r, s1, r), p(r, s1, r), p(r, s0, r)], fills.top);
+        fillPolyCtx(c, [p(r, s0, r), p(r, s1, r), p(r, s1, -r), p(r, s0, -r)], fills.right);
+        strokeLineCtx(c, p(r, s0, r), p(r, s1, r), pal.bevel, lineW * 1.1);
+      } else {
+        fillPolyCtx(c, [p(-r, r, s0), p(-r, r, s1), p(r, r, s1), p(r, r, s0)], fills.left);
+        fillPolyCtx(c, [p(r, -r, s0), p(r, -r, s1), p(r, r, s1), p(r, r, s0)], fills.right);
+        strokeLineCtx(c, p(r, r, s0), p(r, r, s1), pal.bevel, lineW);
+      }
+    }
+
+    function drawNodeFaces(c, n, r, S, ox, oy, fills, pal, lineW) {
+      const p = (du, dv, dw) => isoPoint(n.a, n.b, du, dv, dw, S, ox, oy);
+      const hasPW = n.dirs.has("+W");
+      const hasPV = n.dirs.has("+V");
+      const hasPU = n.dirs.has("+U");
+
+      if (!hasPW) fillPolyCtx(c, [p(-r, -r, r), p(r, -r, r), p(r, r, r), p(-r, r, r)], fills.top);
+      if (!hasPV) fillPolyCtx(c, [p(-r, r, r), p(r, r, r), p(r, r, -r), p(-r, r, -r)], fills.left);
+      if (!hasPU) fillPolyCtx(c, [p(r, -r, r), p(r, r, r), p(r, r, -r), p(r, -r, -r)], fills.right);
+
+      if (!hasPW && !hasPV) strokeLineCtx(c, p(-r, r, r), p(r, r, r), pal.bevel, lineW * 1.1);
+      if (!hasPW && !hasPU) strokeLineCtx(c, p(r, -r, r), p(r, r, r), pal.bevel, lineW * 1.1);
+      if (!hasPV && !hasPU) strokeLineCtx(c, p(r, r, r), p(r, r, -r), pal.bevel, lineW);
+    }
+
+    function drawNodeValleysCtx(c, n, r, S, ox, oy, pal, lineW) {
+      const p = (du, dv, dw) => isoPoint(n.a, n.b, du, dv, dw, S, ox, oy);
+      const hasPW = n.dirs.has("+W");
+      const hasPV = n.dirs.has("+V");
+      const hasPU = n.dirs.has("+U");
+      if (hasPW && hasPU) strokeLineCtx(c, p(r, -r, r), p(r, r, r), pal.valley, lineW * 1.35);
+      if (hasPW && hasPV) strokeLineCtx(c, p(-r, r, r), p(r, r, r), pal.valley, lineW * 1.35);
+      if (hasPU && hasPV) strokeLineCtx(c, p(r, r, r), p(r, r, -r), pal.valley, lineW * 1.35);
+    }
+
+    function rebuildLayerCache() {
+      if (view.w <= 0 || view.h <= 0) return;
+      const pal = getPalette();
+      const { dpr, w, h, S, r, originX, originY } = view;
+      const lineW = Math.max(0.85, Math.min(1.25, S * 0.024));
+
+      // 1. Studio Backdrop Canvas (radial gradient + subtle architectural isometric grid)
+      const backdrop = makeOffscreen();
+      const bctx = backdrop.getContext("2d");
+      bctx.save();
+      bctx.scale(dpr, dpr);
+
+      const bgGrad = bctx.createRadialGradient(
+        w * 0.5, h * 0.44, Math.min(w, h) * 0.08,
+        w * 0.5, h * 0.5, Math.max(w, h) * 0.78
+      );
+      bgGrad.addColorStop(0, pal.bgInner);
+      bgGrad.addColorStop(1, pal.bgOuter);
+      bctx.fillStyle = bgGrad;
+      bctx.fillRect(0, 0, w, h);
+
+      // Subtle architectural blueprint lattice lines
+      bctx.strokeStyle = pal.gridLine;
+      bctx.lineWidth = 1;
+      const step = S;
+      const dx = step * SQRT3_2;
+      const dy = step * 0.5;
+      const cols = Math.ceil(w / dx) + 4;
+      const rows = Math.ceil(h / dy) + 6;
+      bctx.beginPath();
+      for (let i = -rows; i < cols + rows; i++) {
+        const x0 = (originX % (dx * 2)) + i * dx;
+        bctx.moveTo(x0, 0);
+        bctx.lineTo(x0 + h * SQRT3_2 * 2, h);
+        bctx.moveTo(x0, 0);
+        bctx.lineTo(x0 - h * SQRT3_2 * 2, h);
+      }
+      bctx.stroke();
+
+      // Soft studio elevation shadow underneath the entire sculpture
+      const shCanv = makeOffscreen();
+      const sctx = shCanv.getContext("2d");
+      sctx.save();
+      sctx.scale(dpr, dpr);
+      for (const n of level.nodes) drawNodeSilhouette(sctx, n, r, S, originX, originY, "#000");
+      for (const e of level.edges) {
+        const halfLenPx = e.len * S * 0.5;
+        const axis = e.dir.name[1];
+        const isPosFromU = e.dir.name[0] === "+";
+        drawHalfBeamSilhouette(sctx, isPosFromU ? e.u : e.v, axis, +1, halfLenPx, r, S, originX, originY, "#000");
+        drawHalfBeamSilhouette(sctx, isPosFromU ? e.v : e.u, axis, -1, halfLenPx, r, S, originX, originY, "#000");
+      }
+      sctx.restore();
+
+      bctx.save();
+      bctx.globalAlpha = saveState.dark ? 0.45 : 0.16;
+      bctx.filter = `blur(${Math.round(r * 0.85)}px)`;
+      bctx.drawImage(shCanv, r * 0.22, r * 1.35, w, h);
+      bctx.filter = "none";
+      bctx.restore();
+      bctx.restore();
+
+      // 2. Group nodes & half-beams by layer
+      const halfBeamsByLayer = [];
+      const nodesByLayer = [];
+      for (let L = 0; L <= level.maxLayer; L++) {
+        halfBeamsByLayer[L] = { neg: [], pos: [] };
+        nodesByLayer[L] = [];
+      }
+      for (const n of level.nodes) nodesByLayer[n.layer].push(n);
+      for (const e of level.edges) {
+        const halfLenPx = e.len * S * 0.5;
+        const axis = e.dir.name[1];
+        const isPosFromU = e.dir.name[0] === "+";
+        halfBeamsByLayer[e.layer].pos.push({ node: isPosFromU ? e.u : e.v, axis, halfLenPx });
+        halfBeamsByLayer[e.layer].neg.push({ node: isPosFromU ? e.v : e.u, axis, halfLenPx });
+      }
+
+      // 3. Render each layer onto its own offscreen canvas
+      const layers = [];
+      for (let L = 0; L <= level.maxLayer; L++) {
+        const lc = makeOffscreen();
+        const lctx = lc.getContext("2d");
+        lctx.save();
+        lctx.scale(dpr, dpr);
+
+        const fills = {
+          top: makeDirectionalGrad(lctx, pal.topA, pal.topB),
+          left: makeDirectionalGrad(lctx, pal.leftA, pal.leftB),
+          right: makeDirectionalGrad(lctx, pal.rightA, pal.rightB)
+        };
+
+        const layerNodes = nodesByLayer[L];
+        const { neg, pos } = halfBeamsByLayer[L];
+
+        // Crisp hairline outer contour (1px muted architectural ink)
+        const R = r + lineW;
+        for (const hb of neg) drawHalfBeamSilhouette(lctx, hb.node, hb.axis, -1, hb.halfLenPx, R, S, originX, originY, pal.hairline);
+        for (const n of layerNodes) drawNodeSilhouette(lctx, n, R, S, originX, originY, pal.hairline);
+        for (const hb of pos) drawHalfBeamSilhouette(lctx, hb.node, hb.axis, +1, hb.halfLenPx, R, S, originX, originY, pal.hairline);
+
+        // Shaded 3D beam faces + specular bevels
+        for (const hb of neg) drawHalfBeamFaces(lctx, hb.node, hb.axis, -1, hb.halfLenPx, r, S, originX, originY, fills, pal, lineW);
+        for (const n of layerNodes) drawNodeFaces(lctx, n, r, S, originX, originY, fills, pal, lineW);
+        for (const hb of pos) drawHalfBeamFaces(lctx, hb.node, hb.axis, +1, hb.halfLenPx, r, S, originX, originY, fills, pal, lineW);
+
+        // Concave corner AO creases
+        for (const n of layerNodes) drawNodeValleysCtx(lctx, n, r, S, originX, originY, pal, lineW);
+
+        // Cast shadow from higher layers onto this layer (clipped cleanly via source-atop!)
+        if (L < level.maxLayer) {
+          const ovCanv = makeOffscreen();
+          const octx = ovCanv.getContext("2d");
+          octx.save();
+          octx.scale(dpr, dpr);
+          for (let HL = L + 1; HL <= level.maxLayer; HL++) {
+            for (const n of nodesByLayer[HL]) drawNodeSilhouette(octx, n, r, S, originX, originY, "#000");
+            for (const hb of halfBeamsByLayer[HL].neg) drawHalfBeamSilhouette(octx, hb.node, hb.axis, -1, hb.halfLenPx, r, S, originX, originY, "#000");
+            for (const hb of halfBeamsByLayer[HL].pos) drawHalfBeamSilhouette(octx, hb.node, hb.axis, +1, hb.halfLenPx, r, S, originX, originY, "#000");
+          }
+          octx.restore();
+
+          lctx.save();
+          lctx.globalCompositeOperation = "source-atop";
+          lctx.globalAlpha = saveState.dark ? 0.52 : 0.22;
+          lctx.filter = `blur(${Math.max(2, Math.round(r * 0.28))}px)`;
+          lctx.drawImage(ovCanv, r * 0.08, r * 0.42, w, h);
+          lctx.filter = "none";
+          lctx.restore();
+        }
+
+        lctx.restore();
+        layers.push(lc);
+      }
+
+      layerCache = { backdrop, layers };
+    }
+
+    // =========================================================================
+    // 6. DYNAMIC MARKERS, 3D RECESSED GOAL, CUBE & PARTICLES
+    // =========================================================================
+    function drawNodeMarker(n, r, S, ox, oy, pal, timeSec) {
+      const isGoal = n.id === level.goal;
+      const isPortal = level.portalInfo.has(n.id);
+      if (!isGoal && !isPortal) return;
+
+      const p = (du, dv, dw) => isoPoint(n.a, n.b, du, dv, dw, S, ox, oy);
+      const useTop = !n.dirs.has("+W");
+      const mapLocal = (lx, ly) => useTop ? p(lx * r, ly * r, r) : p(lx * r, r, -ly * r);
+
+      if (isGoal) {
+        if (useTop) {
+          // True 3D recessed isometric socket clipped to the top rim
+          const sr = 0.64 * r;
+          const depth = r * 0.65;
+          const rim = [p(-sr, -sr, r), p(sr, -sr, r), p(sr, sr, r), p(-sr, sr, r)];
+
+          ctx.save();
+          ctx.beginPath();
+          ctx.moveTo(rim[0][0], rim[0][1]);
+          for (let i = 1; i < rim.length; i++) ctx.lineTo(rim[i][0], rim[i][1]);
+          ctx.closePath();
+          ctx.clip();
+
+          fillPolyCtx(ctx, rim, pal.goalPit);
+          // Back-left inner wall (u = -sr, normal +u)
+          fillPolyCtx(ctx, [
+            p(-sr, -sr, r),
+            p(-sr,  sr, r),
+            p(-sr,  sr, r - depth),
+            p(-sr, -sr, r - depth)
+          ], pal.goalWallR);
+          // Back-right inner wall (v = -sr, normal +v)
+          fillPolyCtx(ctx, [
+            p(-sr, -sr, r),
+            p( sr, -sr, r),
+            p( sr, -sr, r - depth),
+            p(-sr, -sr, r - depth)
+          ], pal.goalWallL);
+
+          // Glowing ruby core inside pit floor
+          const pulse = 0.34 + 0.07 * Math.sin(timeSec * 3.2);
+          const pr = pulse * r;
+          const pw = r - depth * 0.55;
+          fillPolyCtx(ctx, [
+            p(-pr, -pr, pw),
+            p( pr, -pr, pw),
+            p( pr,  pr, pw),
+            p(-pr,  pr, pw)
+          ], pal.goalGlow);
+          ctx.restore();
+
+          // Crisp rim bevel on front lip
+          strokeLineCtx(ctx, p(-sr, sr, r), p(sr, sr, r), pal.goalRim, 1.2);
+          strokeLineCtx(ctx, p(sr, -sr, r), p(sr, sr, r), pal.goalRim, 1.2);
+        } else {
+          const pulse = 0.38 + 0.07 * Math.sin(timeSec * 3.2);
+          fillPolyCtx(ctx, [mapLocal(-0.6, -0.6), mapLocal(0.6, -0.6), mapLocal(0.6, 0.6), mapLocal(-0.6, 0.6)], pal.goalPit);
+          fillPolyCtx(ctx, [mapLocal(-pulse, -pulse), mapLocal(pulse, -pulse), mapLocal(pulse, pulse), mapLocal(-pulse, pulse)], pal.goalGlow);
+        }
+      } else if (isPortal) {
+        const kind = level.portalInfo.get(n.id);
+        const col = pal.portals[kind % pal.portals.length];
+        const pulse = 0.5 + 0.5 * Math.sin(timeSec * 3.8);
+
+        // Outer metallic ring
+        ctx.beginPath();
+        for (let i = 0; i <= 24; i++) {
+          const ang = (i / 24) * Math.PI * 2;
+          const pt = mapLocal(Math.cos(ang) * 0.65, Math.sin(ang) * 0.65);
+          if (i === 0) ctx.moveTo(pt[0], pt[1]);
+          else ctx.lineTo(pt[0], pt[1]);
+        }
+        ctx.strokeStyle = col;
+        ctx.lineWidth = Math.max(2, r * 0.19);
+        ctx.stroke();
+
+        // Rotating energy arc
+        const baseAng = timeSec * 2.2;
+        ctx.beginPath();
+        for (let i = 0; i <= 10; i++) {
+          const ang = baseAng + (i / 10) * Math.PI * 0.9;
+          const pt = mapLocal(Math.cos(ang) * 0.44, Math.sin(ang) * 0.44);
+          if (i === 0) ctx.moveTo(pt[0], pt[1]);
+          else ctx.lineTo(pt[0], pt[1]);
+        }
+        ctx.strokeStyle = col;
+        ctx.globalAlpha = 0.65;
+        ctx.lineWidth = Math.max(1.3, r * 0.1);
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+
+        // Center core dot
+        ctx.beginPath();
+        for (let i = 0; i <= 16; i++) {
+          const ang = (i / 16) * Math.PI * 2;
+          const rad = 0.22 + pulse * 0.08;
+          const pt = mapLocal(Math.cos(ang) * rad, Math.sin(ang) * rad);
+          if (i === 0) ctx.moveTo(pt[0], pt[1]);
+          else ctx.lineTo(pt[0], pt[1]);
+        }
+        ctx.fillStyle = col;
+        ctx.fill();
+      }
+    }
+
+    function drawPlayerCube(a, b, scale, sink, r, S, ox, oy, pal, lineW, shakeOx, shakeOy) {
+      if (scale <= 0.02) return;
+      const rc = r * 0.96 * scale;
+      const sx0 = ox + shakeOx;
+      const sy0 = oy + shakeOy + sink * r * 0.92;
+      const p = (du, dv, dw) => isoPoint(a, b, du, dv, dw, S, sx0, sy0);
+
+      // Soft contact shadow directly under cube on beam
+      if (sink < 0.3) {
+        const cs = rc * 1.12;
+        const sh = [p(-cs, -cs, -rc * 0.98), p(cs, -cs, -rc * 0.98), p(cs, cs, -rc * 0.98), p(-cs, cs, -rc * 0.98)];
+        ctx.save();
+        ctx.globalAlpha = (1 - sink * 3) * (saveState.dark ? 0.38 : 0.16);
+        fillPolyCtx(ctx, sh, "#000000");
+        ctx.restore();
+      }
+
+      const [cX, cY] = p(0, 0, 0);
+      const topGrad = ctx.createLinearGradient(cX - rc, cY - rc * 2, cX + rc, cY);
+      topGrad.addColorStop(0, pal.cubeTopA);
+      topGrad.addColorStop(1, pal.cubeTopB);
+
+      const leftGrad = ctx.createLinearGradient(cX - rc * 2, cY - rc, cX, cY + rc * 2);
+      leftGrad.addColorStop(0, pal.cubeLeftA);
+      leftGrad.addColorStop(1, pal.cubeLeftB);
+
+      const rightGrad = ctx.createLinearGradient(cX, cY, cX + rc * 2, cY + rc * 2);
+      rightGrad.addColorStop(0, pal.cubeRightA);
+      rightGrad.addColorStop(1, pal.cubeRightB);
+
+      fillPolyCtx(ctx, [p(-rc, -rc, rc), p(rc, -rc, rc), p(rc, rc, rc), p(-rc, rc, rc)], topGrad);
+      fillPolyCtx(ctx, [p(-rc, rc, rc), p(rc, rc, rc), p(rc, rc, -rc), p(-rc, rc, -rc)], leftGrad);
+      fillPolyCtx(ctx, [p(rc, -rc, rc), p(rc, rc, rc), p(rc, rc, -rc), p(rc, -rc, -rc)], rightGrad);
+
+      // Specular bevel on upper-front edges
+      strokeLineCtx(ctx, p(-rc, rc, rc), p(rc, rc, rc), pal.cubeBevel, Math.max(1, lineW * 1.2));
+      strokeLineCtx(ctx, p(rc, -rc, rc), p(rc, rc, rc), pal.cubeBevel, Math.max(1, lineW * 1.2));
+      strokeLineCtx(ctx, p(rc, rc, rc), p(rc, rc, -rc), pal.cubeBevel, Math.max(0.9, lineW));
+
+      // Subtle outer contour
+      ctx.beginPath();
+      const hex = [p(-rc, -rc, rc), p(rc, -rc, rc), p(rc, -rc, -rc), p(rc, rc, -rc), p(-rc, rc, -rc), p(-rc, rc, rc)];
+      ctx.moveTo(hex[0][0], hex[0][1]);
+      for (let i = 1; i < hex.length; i++) ctx.lineTo(hex[i][0], hex[i][1]);
+      ctx.closePath();
+      ctx.strokeStyle = pal.cubeHairline;
+      ctx.lineWidth = Math.max(0.9, lineW);
+      ctx.lineJoin = "round";
+      ctx.stroke();
+    }
+
+    function spawnParticles(a, b, layer, count, color) {
+      for (let i = 0; i < count; i++) {
+        const ang = Math.random() * Math.PI * 2;
+        const spd = 18 + Math.random() * 44;
+        particles.push({
+          a, b, layer,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 12,
+          life: 1,
+          size: 2 + Math.random() * 2.5,
+          color
+        });
+      }
+    }
+
+    function render(timeSec) {
+      if (!layerCache) return;
+      const pal = getPalette();
+      const { dpr, w, h, S, r, originX, originY } = view;
+      const lineW = Math.max(0.9, Math.min(1.25, S * 0.024));
+
+      // Draw cached studio backdrop (full pixel-to-pixel copy)
+      ctx.save();
+      ctx.setTransform(1, 0, 0, 1, 0, 0);
+      ctx.drawImage(layerCache.backdrop, 0, 0);
+      ctx.restore();
+
+      let shakeOx = 0, shakeOy = 0;
+      if (bumpShake.t > 0) {
+        const amp = Math.sin(bumpShake.t * Math.PI * 3) * bumpShake.t * (r * 0.32);
+        shakeOx = bumpShake.ux * amp;
+        shakeOy = bumpShake.uy * amp;
+      }
+
+      const cubeLayer = Math.min(level.maxLayer, Math.max(0, cubeVisual.layer));
+      let cubeDrawn = false;
+
+      for (let L = 0; L <= level.maxLayer; L++) {
+        // Composite cached static architectural layer
+        ctx.save();
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.drawImage(layerCache.layers[L], 0, 0);
+        ctx.restore();
+
+        ctx.save();
+        ctx.scale(dpr, dpr);
+
+        // Dynamic markers (recessed goal + spinning portal)
+        for (const n of level.nodes) {
+          if (n.layer === L) drawNodeMarker(n, r, S, originX, originY, pal, timeSec);
+        }
+
+        // Ripples on this layer
+        for (const rp of ripples) {
+          if (rp.layer === L) {
+            const [rx, ry] = isoPoint(rp.a, rp.b, 0, 0, r, S, originX, originY);
+            ctx.beginPath();
+            ctx.ellipse(rx, ry, r * (0.85 + rp.t * 2.6), r * 0.55 * (0.85 + rp.t * 2.6), 0, 0, Math.PI * 2);
+            ctx.strokeStyle = rp.color || pal.goalGlow;
+            ctx.globalAlpha = Math.max(0, (1 - rp.t) * 0.85);
+            ctx.lineWidth = 2;
+            ctx.stroke();
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        // Particles on this layer
+        for (const pt of particles) {
+          if (pt.layer === L) {
+            const [px, py] = isoPoint(pt.a, pt.b, 0, 0, r, S, originX, originY);
+            const age = 1 - pt.life;
+            ctx.beginPath();
+            ctx.arc(px + pt.vx * age, py + pt.vy * age, pt.size * pt.life, 0, Math.PI * 2);
+            ctx.fillStyle = pt.color;
+            ctx.globalAlpha = pt.life * 0.85;
+            ctx.fill();
+            ctx.globalAlpha = 1;
+          }
+        }
+
+        if (L === cubeLayer) {
+          drawPlayerCube(cubeVisual.a, cubeVisual.b, cubeVisual.scale, cubeVisual.sink, r, S, originX, originY, pal, lineW, shakeOx, shakeOy);
+          cubeDrawn = true;
+        }
+
+        ctx.restore();
+      }
+
+      ctx.save();
+      ctx.scale(dpr, dpr);
+
+      if (!cubeDrawn) {
+        drawPlayerCube(cubeVisual.a, cubeVisual.b, cubeVisual.scale, cubeVisual.sink, r, S, originX, originY, pal, lineW, shakeOx, shakeOy);
+      }
+
+      // Subtle valid direction dots
+      if (!anim && !won) {
+        const curNode = level.nodeMap.get(currentNodeId);
+        for (const dirName of curNode.dirs) {
+          const d = DIR_BY_NAME[dirName];
+          const [dx, dy] = isoPoint(
+            curNode.a + d.da * 0.52,
+            curNode.b + d.db * 0.52,
+            0, 0, r * 1.04, S, originX, originY
+          );
+          ctx.beginPath();
+          ctx.arc(dx, dy, Math.max(2.3, r * 0.14), 0, Math.PI * 2);
+          ctx.fillStyle = pal.hintDot;
+          ctx.fill();
+        }
+      }
+
+      // Active drag vector preview
+      if (pointer.active && pointer.moved && !anim && !won) {
+        const curNode = level.nodeMap.get(currentNodeId);
+        const bestDir = pickBestDirection(pointer.dx, pointer.dy, curNode);
+        if (bestDir) {
+          const [cx, cy] = isoPoint(curNode.a, curNode.b, 0, 0, r, S, originX, originY);
+          const [tx, ty] = isoPoint(
+            curNode.a + bestDir.da * 0.9,
+            curNode.b + bestDir.db * 0.9,
+            0, 0, r, S, originX, originY
+          );
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(tx, ty);
+          ctx.strokeStyle = pal.goalGlow;
+          ctx.globalAlpha = 0.5;
+          ctx.lineWidth = 2.6;
+          ctx.lineCap = "round";
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+      }
+
+      ctx.restore();
+    }
+
+    // =========================================================================
+    // 7. ANIMATION LOOP & GAMEPLAY LOGIC
+    // =========================================================================
+    let lastTs = 0;
+
+    function easeOutCubic(x) {
+      return 1 - Math.pow(1 - x, 3);
+    }
+
+    function step(ts) {
+      const dt = lastTs ? Math.min(0.05, (ts - lastTs) / 1000) : 0.016;
+      lastTs = ts;
+
+      if (bumpShake.t > 0) bumpShake.t = Math.max(0, bumpShake.t - dt * 5.2);
+
+      for (let i = ripples.length - 1; i >= 0; i--) {
+        ripples[i].t += dt * 1.85;
+        if (ripples[i].t >= 1) ripples.splice(i, 1);
+      }
+
+      for (let i = particles.length - 1; i >= 0; i--) {
+        particles[i].life -= dt * 1.9;
+        if (particles[i].life <= 0) particles.splice(i, 1);
+      }
+
+      if (anim) {
+        anim.t += dt;
+        if (anim.phase === "slide") {
+          const p = Math.min(1, anim.t / anim.duration);
+          const eased = easeOutCubic(p);
+          const targetDist = eased * anim.totalLen;
+          let acc = 0;
+          let placed = false;
+          for (const seg of anim.segments) {
+            if (targetDist <= acc + seg.len || seg === anim.segments[anim.segments.length - 1]) {
+              const local = Math.min(1, Math.max(0, (targetDist - acc) / seg.len));
+              cubeVisual.a = seg.n1.a + (seg.n2.a - seg.n1.a) * local;
+              cubeVisual.b = seg.n1.b + (seg.n2.b - seg.n1.b) * local;
+              cubeVisual.layer = seg.layer;
+              placed = true;
+              break;
+            }
+            acc += seg.len;
+          }
+          if (!placed) {
+            const last = anim.segments[anim.segments.length - 1];
+            cubeVisual.a = last.n2.a;
+            cubeVisual.b = last.n2.b;
+            cubeVisual.layer = last.layer;
+          }
+
+          if (p >= 1) {
+            if (anim.portalTo) {
+              anim.phase = "portalOut";
+              anim.t = 0;
+              anim.duration = 0.14;
+              sfxPortal();
+            } else if (anim.wonAtEnd) {
+              anim.phase = "sinkWin";
+              anim.t = 0;
+              anim.duration = 0.26;
+              const gNode = level.nodeMap.get(level.goal);
+              const pal = getPalette();
+              ripples.push({ a: gNode.a, b: gNode.b, layer: gNode.layer, t: 0, color: pal.goalGlow });
+              spawnParticles(gNode.a, gNode.b, gNode.layer, 14, pal.goalGlow);
+            } else {
+              currentNodeId = anim.rawEndId;
+              const endNode = level.nodeMap.get(currentNodeId);
+              cubeVisual = { a: endNode.a, b: endNode.b, scale: 1, sink: 0, layer: endNode.layer };
+              anim = null;
+              sfxArrive();
+              updateHUD();
+            }
+          }
+        } else if (anim.phase === "portalOut") {
+          const p = Math.min(1, anim.t / anim.duration);
+          cubeVisual.scale = 1 - p;
+          if (p >= 1) {
+            const dest = level.nodeMap.get(anim.portalTo);
+            const pal = getPalette();
+            const kind = level.portalInfo.get(anim.portalTo) || 0;
+            const pCol = pal.portals[kind % pal.portals.length];
+            currentNodeId = anim.portalTo;
+            cubeVisual.a = dest.a;
+            cubeVisual.b = dest.b;
+            cubeVisual.layer = dest.layer;
+            ripples.push({ a: dest.a, b: dest.b, layer: dest.layer, t: 0, color: pCol });
+            spawnParticles(dest.a, dest.b, dest.layer, 10, pCol);
+            anim.phase = "portalIn";
+            anim.t = 0;
+            anim.duration = 0.16;
+          }
+        } else if (anim.phase === "portalIn") {
+          const p = Math.min(1, anim.t / anim.duration);
+          cubeVisual.scale = easeOutCubic(p);
+          if (p >= 1) {
+            cubeVisual.scale = 1;
+            anim = null;
+            updateHUD();
+          }
+        } else if (anim.phase === "sinkWin") {
+          const p = Math.min(1, anim.t / anim.duration);
+          cubeVisual.scale = Math.max(0.04, 1 - easeOutCubic(p) * 0.94);
+          cubeVisual.sink = easeOutCubic(p);
+          if (p >= 1) {
+            currentNodeId = level.goal;
+            anim = null;
+            onLevelWon();
+          }
+        }
+      }
+
+      render(ts / 1000);
+      requestAnimationFrame(step);
+    }
+
+    function loadLevel(idx) {
+      levelIndex = (idx + COMPILED_LEVELS.length) % COMPILED_LEVELS.length;
+      level = COMPILED_LEVELS[levelIndex];
+      saveState.currentLevel = levelIndex;
+      persistState();
+
+      currentNodeId = level.start;
+      history = [];
+      moves = 0;
+      won = false;
+      anim = null;
+      ripples = [];
+      particles = [];
+      bumpShake = { t: 0, ux: 0, uy: 0 };
+
+      const startNode = level.nodeMap.get(currentNodeId);
+      cubeVisual = { a: startNode.a, b: startNode.b, scale: 1, sink: 0, layer: startNode.layer };
+
+      winOverlay.classList.remove("visible");
+      computeViewMetrics();
+      updateHUD();
+    }
+
+    function updateHUD() {
+      const numStr = String(levelIndex + 1).padStart(2, "0");
+      const totStr = String(COMPILED_LEVELS.length).padStart(2, "0");
+      hudLevelNum.textContent = `${numStr} / ${totStr}`;
+      hudLevelName.textContent = level.name;
+      hudMoves.textContent = String(moves);
+      hudPar.textContent = String(level.par);
+      hudCompleted.textContent = `${Object.keys(saveState.bestMoves).length}/${COMPILED_LEVELS.length}`;
+      btnUndo.disabled = history.length === 0 || !!anim || won;
+      hintToast.classList.toggle("hidden", hintDismissed || levelIndex !== 0 || moves > 0);
+    }
+
+    function applyThemeUI() {
+      document.body.classList.toggle("dark", !!saveState.dark);
+      iconMoon.style.display = saveState.dark ? "none" : "block";
+      iconSun.style.display = saveState.dark ? "block" : "none";
+      iconSoundOn.style.display = saveState.muted ? "none" : "block";
+      iconSoundOff.style.display = saveState.muted ? "block" : "none";
+      rebuildLayerCache();
+    }
+
+    function computeSlidePath(startId, dirName) {
+      const segments = [];
+      let curr = startId;
+      let totalLen = 0;
+      let portalTo = null;
+      let wonAtEnd = false;
+
+      while (true) {
+        const node = level.nodeMap.get(curr);
+        const nextEdge = node.adj.find(e => e.dir.name === dirName);
+        if (!nextEdge) break;
+        const nextNode = level.nodeMap.get(nextEdge.to);
+        segments.push({ n1: node, n2: nextNode, len: nextEdge.len, layer: nextEdge.layer });
+        totalLen += nextEdge.len;
+        curr = nextEdge.to;
+
+        if (curr === level.goal) { wonAtEnd = true; break; }
+        if (level.portalMap.has(curr)) { portalTo = level.portalMap.get(curr); break; }
+        if (nextNode.adj.length !== 2) break;
+        if (!nextNode.adj.some(e => e.dir.name === dirName)) break;
+      }
+
+      return { segments, rawEndId: curr, totalLen, portalTo, wonAtEnd };
+    }
+
+    function tryMoveInDirection(dirName) {
+      if (anim || won) return false;
+      const node = level.nodeMap.get(currentNodeId);
+      if (!node.dirs.has(dirName)) {
+        const d = DIR_BY_NAME[dirName];
+        bumpShake = { t: 1, ux: d.ux, uy: d.uy };
+        sfxBump();
+        return false;
+      }
+
+      const path = computeSlidePath(currentNodeId, dirName);
+      if (path.segments.length === 0) return false;
+
+      hintDismissed = true;
+      history.push(currentNodeId);
+      moves += 1;
+      sfxSlide(path.totalLen);
+      updateHUD();
+
+      const slideDuration = Math.min(0.48, Math.max(0.16, path.totalLen * 0.065));
+      anim = {
+        phase: "slide",
+        segments: path.segments,
+        totalLen: path.totalLen,
+        t: 0,
+        duration: slideDuration,
+        rawEndId: path.rawEndId,
+        portalTo: path.portalTo,
+        wonAtEnd: path.wonAtEnd
+      };
+      return true;
+    }
+
+    function undoMove() {
+      if (anim || won || history.length === 0) return;
+      currentNodeId = history.pop();
+      moves = Math.max(0, moves - 1);
+      const n = level.nodeMap.get(currentNodeId);
+      cubeVisual = { a: n.a, b: n.b, scale: 1, sink: 0, layer: n.layer };
+      sfxArrive();
+      updateHUD();
+    }
+
+    function onLevelWon() {
+      won = true;
+      sfxWin();
+      const prevBest = saveState.bestMoves[levelIndex];
+      if (!prevBest || moves < prevBest) {
+        saveState.bestMoves[levelIndex] = moves;
+        persistState();
+      }
+      updateHUD();
+
+      const isPerfect = moves <= level.par;
+      winTitle.textContent = levelIndex === COMPILED_LEVELS.length - 1
+        ? "¡Juego completado!"
+        : (isPerfect ? "¡Perfecto!" : "Nivel completado");
+      winSubtitle.textContent = `Completado en ${moves} ${moves === 1 ? "movimiento" : "movimientos"} (Par ${level.par}).`;
+      btnWinNext.textContent = levelIndex === COMPILED_LEVELS.length - 1 ? "Volver al 01" : "Siguiente";
+
+      setTimeout(() => {
+        if (won) winOverlay.classList.add("visible");
+      }, 240);
+    }
+
+    // =========================================================================
+    // 8. INPUT HANDLING
+    // =========================================================================
+    const pointer = { active: false, id: null, startX: 0, startY: 0, dx: 0, dy: 0, moved: false };
+
+    function pickBestDirection(dx, dy, node) {
+      const len = Math.hypot(dx, dy);
+      if (len < 12) return null;
+      const nx = dx / len;
+      const ny = dy / len;
+      let best = null;
+      let bestDot = 0.42;
+      for (const dirName of node.dirs) {
+        const d = DIR_BY_NAME[dirName];
+        const dot = nx * d.ux + ny * d.uy;
+        if (dot > bestDot) {
+          bestDot = dot;
+          best = d;
+        }
+      }
+      return best;
+    }
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (anim || won) return;
+      ensureAudio();
+      pointer.active = true;
+      pointer.id = e.pointerId;
+      pointer.startX = e.clientX;
+      pointer.startY = e.clientY;
+      pointer.dx = 0;
+      pointer.dy = 0;
+      pointer.moved = false;
+      try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+    });
+
+    canvas.addEventListener("pointermove", (e) => {
+      if (!pointer.active || e.pointerId !== pointer.id) return;
+      pointer.dx = e.clientX - pointer.startX;
+      pointer.dy = e.clientY - pointer.startY;
+      const dist = Math.hypot(pointer.dx, pointer.dy);
+      if (dist >= 16) pointer.moved = true;
+
+      if (dist >= 26 && !anim && !won) {
+        const node = level.nodeMap.get(currentNodeId);
+        const best = pickBestDirection(pointer.dx, pointer.dy, node);
+        if (best) {
+          tryMoveInDirection(best.name);
+        } else {
+          let closestAll = DIRS[0], maxDot = -2;
+          const nx = pointer.dx / dist, ny = pointer.dy / dist;
+          for (const d of DIRS) {
+            const dot = nx * d.ux + ny * d.uy;
+            if (dot > maxDot) { maxDot = dot; closestAll = d; }
+          }
+          bumpShake = { t: 1, ux: closestAll.ux, uy: closestAll.uy };
+          sfxBump();
+        }
+        pointer.active = false;
+      }
+    });
+
+    canvas.addEventListener("pointerup", (e) => {
+      if (!pointer.active || e.pointerId !== pointer.id) return;
+      const dist = Math.hypot(pointer.dx, pointer.dy);
+      if (dist < 16 && !anim && !won) {
+        const rect = canvas.getBoundingClientRect();
+        const tx = e.clientX - rect.left;
+        const ty = e.clientY - rect.top;
+        const node = level.nodeMap.get(currentNodeId);
+        const [cx, cy] = isoPoint(node.a, node.b, 0, 0, view.r, view.S, view.originX, view.originY);
+        const dx = tx - cx;
+        const dy = ty - cy;
+        if (Math.hypot(dx, dy) >= view.r * 0.8) {
+          const best = pickBestDirection(dx, dy, node);
+          if (best) tryMoveInDirection(best.name);
+        }
+      }
+      pointer.active = false;
+      pointer.moved = false;
+    });
+
+    canvas.addEventListener("pointercancel", () => {
+      pointer.active = false;
+      pointer.moved = false;
+    });
+
+    window.addEventListener("keydown", (e) => {
+      if (levelsOverlay.classList.contains("visible")) {
+        if (e.key === "Escape") levelsOverlay.classList.remove("visible");
+        return;
+      }
+      if (won) {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          loadLevel(levelIndex + 1);
+        }
+        return;
+      }
+      if (e.key === "r" || e.key === "R") { sfxTap(); loadLevel(levelIndex); return; }
+      if (e.key === "u" || e.key === "U" || e.key === "Backspace") { undoMove(); return; }
+
+      let vx = 0, vy = 0;
+      if (e.key === "ArrowUp" || e.key === "w" || e.key === "W") { vx = 0; vy = -1; }
+      else if (e.key === "ArrowDown" || e.key === "s" || e.key === "S") { vx = 0; vy = 1; }
+      else if (e.key === "ArrowLeft" || e.key === "a" || e.key === "A") { vx = -1; vy = 0; }
+      else if (e.key === "ArrowRight" || e.key === "d" || e.key === "D") { vx = 1; vy = 0; }
+      else if (e.key === "q" || e.key === "Q") { vx = -SQRT3_2; vy = -0.5; }
+      else if (e.key === "e" || e.key === "E") { vx = SQRT3_2; vy = -0.5; }
+      else if (e.key === "z" || e.key === "Z") { vx = -SQRT3_2; vy = 0.5; }
+      else if (e.key === "c" || e.key === "C") { vx = SQRT3_2; vy = 0.5; }
+      else return;
+
+      e.preventDefault();
+      const node = level.nodeMap.get(currentNodeId);
+      const best = pickBestDirection(vx * 40, vy * 40, node);
+      if (best) tryMoveInDirection(best.name);
+    });
+
+    // =========================================================================
+    // 9. UI CONTROLS & LEVEL SELECTOR
+    // =========================================================================
+    function renderLevelGrid() {
+      levelGrid.innerHTML = "";
+      COMPILED_LEVELS.forEach((lvl, i) => {
+        const best = saveState.bestMoves[i];
+        const tile = document.createElement("button");
+        tile.className = "lvl-tile" + (i === levelIndex ? " active" : "") + (best ? " done" : "");
+        tile.setAttribute("aria-label", `Nivel ${i + 1}: ${lvl.name}`);
+        tile.innerHTML = `
+          <span class="lvl-tile-num">${String(i + 1).padStart(2, "0")}</span>
+          <span class="lvl-tile-meta">${best ? `✓ ${best}/${lvl.par}` : `Par ${lvl.par}`}</span>
+        `;
+        tile.addEventListener("click", () => {
+          sfxTap();
+          levelsOverlay.classList.remove("visible");
+          loadLevel(i);
+        });
+        levelGrid.appendChild(tile);
+      });
+    }
+
+    btnUndo.addEventListener("click", undoMove);
+    btnRestart.addEventListener("click", () => { sfxTap(); loadLevel(levelIndex); });
+    btnSound.addEventListener("click", () => {
+      saveState.muted = !saveState.muted;
+      persistState();
+      applyThemeUI();
+      if (!saveState.muted) sfxTap();
+    });
+    btnTheme.addEventListener("click", () => {
+      sfxTap();
+      saveState.dark = !saveState.dark;
+      persistState();
+      applyThemeUI();
+    });
+    btnLevels.addEventListener("click", () => {
+      sfxTap();
+      renderLevelGrid();
+      levelsOverlay.classList.add("visible");
+    });
+    btnCloseLevels.addEventListener("click", () => { sfxTap(); levelsOverlay.classList.remove("visible"); });
+    levelsOverlay.addEventListener("click", (e) => {
+      if (e.target === levelsOverlay) levelsOverlay.classList.remove("visible");
+    });
+    btnWinReplay.addEventListener("click", () => { sfxTap(); loadLevel(levelIndex); });
+    btnWinNext.addEventListener("click", () => { sfxTap(); loadLevel(levelIndex + 1); });
+
+    window.addEventListener("resize", computeViewMetrics);
+
+    applyThemeUI();
+    loadLevel(levelIndex);
+    requestAnimationFrame(step);
+  })();
+  </script>
+</body>
+</html>
